@@ -13,11 +13,19 @@ namespace Talamander.NukeAftermath
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
         static Texture2D softDot;
 
+        /// <summary>
+        /// Game 0.35 removed the small flame material (fire_small1). This is the flame the stock fires use now: an
+        /// 8 x 8 flipbook with a much stronger glow, so it is dimmed further and needs a texture sheet animation.
+        /// </summary>
+        internal const string Flame = "fire_billowy";
+        internal const float FlameEmission = 0.1f;
+        internal const int FlameSheetTiles = 8;
+
         /// <summary>Every stock material the effects use, with the unlit flag and emission scale each one is used with.</summary>
         static readonly (string name, bool unlit, float emission)[] Used =
         {
             ("smoke_background", false, 1f), ("smoke_midground_turbulent", false, 1f), ("steam", false, 1f),
-            ("fire_small1", true, 0.4f), ("sparks", true, 1f),
+            (Flame, true, FlameEmission), ("sparks", true, 1f),
         };
 
         /// <summary>
@@ -60,7 +68,9 @@ namespace Talamander.NukeAftermath
                     if (m.HasProperty("_SoftParticleFadeParams")) m.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1f / 60f, 0f, 0f));
                     if (m.HasProperty("_CameraFadeParams")) m.SetVector("_CameraFadeParams", new Vector4(20f, 1f / 160f, 0f, 0f));
                     m.EnableKeyword("_SOFTPARTICLES_ON");
-                    m.EnableKeyword("_FADING_ON");
+                    // Game 0.35 has no shader variant with both the normal map and the camera fade. The normal map is
+                    // always visible, so it wins; the fade is only on for smoke without one.
+                    if (!m.IsKeywordEnabled("_NORMALMAP")) m.EnableKeyword("_FADING_ON");
                 }
             }
             else

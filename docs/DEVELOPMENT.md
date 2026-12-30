@@ -41,8 +41,9 @@ per-instance materials with a 150 m soft-particle fade for the same reason.
 
 No asset bundle. Every effect is a `ParticleSystem` built in code with a clone of a stock particle
 material found by name among loaded materials (`smoke_background`, `smoke_midground_turbulent`, `steam`,
-`fire_small1`, `sparks`). The clones are made once per session (`Fx.Prewarm`). Smoke clones get a 60 m
-soft-particle fade and a 20 to 180 m camera fade. The systems are built one per frame after the blast
+`fire_billowy`, `sparks`). The clones are made once per session (`Fx.Prewarm`). Smoke clones get a 60 m
+soft-particle fade, plus a 20 to 180 m camera fade when they have no normal map (0.35 has no shader
+variant with both). The systems are built one per frame after the blast
 frame. Particles are emitted by script (`ParticleSystem.Emit(EmitParams)`). Note: with a
 size-over-lifetime curve that ends at 1, `EmitParams.startSize` is the final size; tuning against that
 fixed an early "popcorn" look of small separate puffs.
@@ -60,7 +61,7 @@ fixed an early "popcorn" look of small separate puffs.
   distance, for 3 s. It only acts in the cockpit view. Off in VR (XR device active, or a VR plugin loaded).
 - **Fires** (after the tree readback): up to `MaxFires` plus a third more on open ground, spread over
   angular sectors of the cleared clumps. Each fire is a ragged line about 90 m long across the blast
-  direction: small dimmed `fire_small1` flames, one dense plume of dark smoke drifting with the wind,
+  direction: small dimmed `fire_billowy` flames, one dense plume of dark smoke drifting with the wind,
   burning 55 to 100 % of `FireMinutes`. A smoke column rises from ground zero from 20 s. Embers drift
   over the cleared area for 3 minutes.
 
@@ -70,7 +71,7 @@ fixed an early "popcorn" look of small separate puffs.
    graph), with its `crater_b` texture swapped for a 1024x1024 procedural burn generated at session
    start (about 0.7 s): black core, charred ring with radial streaks, ash patches, singed edge, ragged
    feathered alpha. `crater_n` is swapped for a flat normal map. Radius `BurnRadiusFactor * R` (1,041 m
-   for 1.5 kt), random spin, draw distance 30 km. Not handed to `EffectManager`, so it lasts until the
+   for 1.5 kt), random spin, draw distance 30 km (the game caps decals at 10 km). Not handed to `EffectManager`, so it lasts until the
    map unloads.
 2. **Extra tree clearing**: one more `BlastManager.AddBlast(global, TreeClearFactor * R)`, visual
    only: it clears trees to 1,116 m instead of 744 m. The shock wave and damage are untouched.
@@ -108,6 +109,18 @@ unless it is already `DontSave`.
 - Late joiners would need the host to remember and send past detonations. That needs an optional host-side companion plus a client message, and every client would have to install it. Not built.
 
 ## Test log
+
+### 2026-12-30, 0.2.3 update for Nuclear Option 0.35 (Steam build 27635720, Unity 6)
+
+- The game removed the `fire_small1` material, so ground fires fell back to a plain particle material. They
+  now use the stock `fire_billowy` flipbook, dimmed to 0.1 of its glow and played once per flame.
+- 0.35 has no smoke shader variant with both a normal map and the camera fade. Smoke keeps its normal map;
+  the fade near the camera is off for it.
+- Unity 6 limits every decal to 1000 m plus its own radius (`AdaptivePerformanceRenderSettings.DecalsDrawDistance`)
+  instead of the 10 km in the game's decal settings, because the URP asset has `useAdaptivePerformance` on.
+  The 1.5 kt burn faded to about a third at 2 km and was gone at 2.5 km. The mod raises the limit to the
+  game's 10 km when it makes a burn, for all decals, and restores it on the next map.
+- The detonation hook, tree clearing, burn texture and trunks are unchanged.
 
 ### 2026-10-19, 0.2.2 runway test (Linux, Proton, Nuclear Option 0.34.2, same build as the main install)
 

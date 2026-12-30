@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AdaptivePerformance;
 using UnityEngine.Rendering.Universal;
 
 namespace Talamander.NukeAftermath
@@ -18,6 +19,30 @@ namespace Talamander.NukeAftermath
         const int Size = 1024;
         static Texture2D burn, flatNormal;
         static Color32[] burnPixels;
+
+        // The draw distance the game sets for its decals. Unity 6 ignores it: with the URP asset's "adaptive
+        // performance" switch on, which it is in 0.35, every decal is cut at AdaptivePerformanceRenderSettings'
+        // default of 1000 m plus its own radius and fades over the outer half. The 1.5 kt burn was then a third as
+        // dark from 2 km and gone at 2.5 km.
+        const float GameDecalDistance = 10000f;
+        static float stockDecalDistance = -1f;
+
+        static void LiftDecalDistance()
+        {
+            float now = AdaptivePerformanceRenderSettings.DecalsDrawDistance;
+            if (now >= GameDecalDistance) return;
+            stockDecalDistance = now;
+            AdaptivePerformanceRenderSettings.DecalsDrawDistance = GameDecalDistance;
+            Plugin.Log.LogInfo($"Decal draw distance limit: {now:F0} m -> {GameDecalDistance:F0} m while there are burns.");
+        }
+
+        /// <summary>Puts the limit back once the burns are gone.</summary>
+        internal static void RestoreDecalDistance()
+        {
+            if (stockDecalDistance < 0f) return;
+            AdaptivePerformanceRenderSettings.DecalsDrawDistance = stockDecalDistance;
+            stockDecalDistance = -1f;
+        }
 
         internal static GameObject Spawn(Vector3 localGroundZero, float radius, float drawDistance, PavedAreas paved, float pavedBurn)
         {
@@ -53,6 +78,7 @@ namespace Talamander.NukeAftermath
             projector.pivot = Vector3.zero;
             projector.drawDistance = drawDistance;
             projector.fadeFactor = 1f;
+            LiftDecalDistance();
             Plugin.Log.LogInfo($"Burn: radius {radius:F0} m, relief {relief:F0} m, depth {depth:F0} m.");
             return go;
         }

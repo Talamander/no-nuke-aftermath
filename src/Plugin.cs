@@ -28,7 +28,7 @@ namespace Talamander.NukeAftermath
     {
         public const string Guid = "talamander.no.nukeaftermath";
         public const string Name = "Nuke Aftermath";
-        public const string Version = "0.2.2";
+        public const string Version = "0.2.3";
 
         internal static ManualLogSource Log;
         internal static Plugin Instance;
@@ -198,6 +198,7 @@ namespace Talamander.NukeAftermath
             foreach (var go in persistent) if (go != null) Destroy(go);
             foreach (var go in activeBlasts) if (go != null) Destroy(go);
             persistent.Clear();
+            BurnDecal.RestoreDecalDistance();
             activeBlasts.Clear();
             charred.Clear();
             nukesThisSession = 0;
@@ -216,7 +217,7 @@ namespace Talamander.NukeAftermath
         {
             if (Datum.origin == null) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            // Same numbers as Shockwave.Start: blastRadius = (yieldKg)^(1/3) * 13.
+            // Same formula as Shockwave.Start: blastRadius = (yieldKg)^(1/3) * 13.
             float blastRadius = Mathf.Pow(yieldKg, 0.3333f) * 13f;
             float stockClear = blastRadius * 0.5f; // AddBlast(r * 0.5) * radiusMultiplier 2 * clearTreeRadiusMultiplier 0.5
             float clearRadius = stockClear;
@@ -275,8 +276,8 @@ namespace Talamander.NukeAftermath
 
         IEnumerator AfterTreeClear(GlobalPosition center, float clearRadius, BlastFx blast, PavedAreas paved)
         {
-            // Shockwave.Start queues the stock blast on the next frame; the DetailRenderer clears trees in its
-            // LateUpdate after that. Give it a few frames, then read back what the GPU clear left.
+            // The stock scorch decals (DecalSpawner, game 0.35) queue their own blasts on the next frames; the
+            // DetailRenderer clears trees in its LateUpdate after that. Give it a few frames, then read back what the GPU clear left.
             for (int i = 0; i < 10; i++) yield return null;
             var removed = new List<Vector3>();
             var detail = SceneSingleton<DetailRenderer>.i;

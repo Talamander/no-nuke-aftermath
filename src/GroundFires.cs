@@ -40,7 +40,7 @@ namespace Talamander.NukeAftermath
             if (p.GroundFires.Value && p.MaxFires.Value > 0)
             {
                 PlaceFires(clearedClumps, blastRadius, paved);
-                var flameMat = Fx.StockMaterial("fire_small1", true, 0.4f); // stock flames dimmed, they glowed neon
+                var flameMat = Fx.StockMaterial(Fx.Flame, true, Fx.FlameEmission); // stock flames dimmed, they glowed neon
                 flames = Fx.NewSystem("NukeAftermath_Flames", parent, Vector3.zero, flameMat, Count(1800));
                 SetupFlames(flames);
                 smoke = Fx.NewSystem("NukeAftermath_FireSmoke", parent, Vector3.zero, Fx.StockMaterial("smoke_background"), Count(4000));
@@ -130,6 +130,14 @@ namespace Talamander.NukeAftermath
             var rot = ps.rotationOverLifetime;
             rot.enabled = true;
             rot.z = new ParticleSystem.MinMaxCurve(-1f, 1f);
+            // One pass through the flipbook over each flame's life, like the stock fires.
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = Fx.FlameSheetTiles;
+            sheet.numTilesY = Fx.FlameSheetTiles;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.cycleCount = 1;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
             ps.Play();
         }
 
